@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Affonda la flotta - Battaglia cartesiana V3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1724;color:#eef6ff;font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+button,input{font:inherit}
+header{padding:10px 18px 6px;text-align:center;background:#102338;border-bottom:1px solid #29415a}
+h1{margin:0;font-size:25px;letter-spacing:.5px}
+.sub{font-size:13px;color:#a9bfd4;margin-top:3px}
+#topbar{display:flex;justify-content:center;align-items:center;gap:22px;padding:7px 14px;background:#0f2032;font-size:13px;flex-wrap:wrap}
+.stat b{color:#8ed1ff}
+#workspace{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:12px;padding:12px;max-width:1600px;margin:auto;align-items:start}
+#game{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.panel{min-width:0;background:#102238;border:1px solid #2e4b66;border-radius:12px;padding:8px;box-shadow:0 4px 14px #0005}
+.panel h2{text-align:center;margin:0 0 5px;font-size:17px}
+.panel .hint{text-align:center;color:#9fb5c9;font-size:12px;height:26px}
+canvas{display:block;width:100%;height:auto;background:#07111c;border-radius:8px;border:1px solid #2d4962}
+#controls{min-width:0;background:#102238;border:1px solid #2e4b66;border-radius:12px;padding:14px 12px;min-height:100%}
+.row{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+label{font-size:16px;color:#d5e7f6}
+input{width:88px;background:#07111c;color:#fff;border:2px solid #54718d;border-radius:8px;padding:10px 7px;text-align:center;font-size:25px;font-weight:bold}
+button{border:0;border-radius:7px;padding:10px 13px;background:#24577d;color:#fff;cursor:pointer;font-weight:bold;font-size:15px}
+button:hover:not(:disabled){background:#3176a6}
+button:disabled{opacity:.4;cursor:not-allowed}
+.numwrap{display:inline-flex;align-items:stretch;vertical-align:middle}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.numwrap input{width:68px;border-radius:8px 0 0 8px}
+.spincol{display:flex;flex-direction:column;margin-left:3px}
+.spinbtn{width:32px;height:21px;padding:0;border-radius:4px;background:#24577d;color:#fff;font-size:17px;line-height:18px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.spinbtn:hover{background:#3176a6}
+.spinbtn:first-child{border-radius:5px 5px 2px 2px}
+.spinbtn:last-child{border-radius:2px 2px 5px 5px}
+#langSelect{background:#07111c;color:#eef6ff;border:1px solid #54718d;border-radius:7px;padding:6px 8px;font-weight:bold}
+#langSelect option{background:#07111c;color:#eef6ff}
+button.secondary{background:#334b61}
+button.good{background:#236c55}
+button.warn{background:#7b5730}
+button.danger{background:#7d3942}
+#message{text-align:center;min-height:24px;margin:8px 0 2px;font-weight:bold;color:#f3d27b}
+#turn{text-align:center;color:#9fc7e5;font-size:13px;margin-bottom:5px}
+#placement{display:none}
+#placementInfo{text-align:center;margin-bottom:7px;color:#d9e9f7}
+.shipBtns{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.small{font-size:12px;color:#9fb5c9;text-align:center;margin-top:7px}
+#defenseDecl{display:none}
+#result{display:none;text-align:center;padding:18px 10px;margin-top:18px;border-top:2px solid #315878}
+#result h2{font-size:46px;line-height:1.05;margin:8px 0 12px;letter-spacing:.5px}
+#result p{color:#d7e6f3;font-size:20px;font-weight:bold;line-height:1.35;margin:8px 0}
+#restart{margin-top:14px;font-size:16px}
+#controls .row{margin:9px 0}
+#controls .small{font-size:13px;line-height:1.4}
+#fleetLegend{margin:18px 0 8px;padding:12px 10px;background:#0b1b2b;border:1px solid #294863;border-radius:10px}
+#fleetLegend h3{text-align:center;margin:0 0 9px;font-size:16px;color:#d9e9f7}
+.fleet-item{display:flex;align-items:center;gap:7px;margin:7px 0;min-height:22px}
+.fleet-name{width:76px;font-size:12px;color:#b9cee0;white-space:nowrap}
+.fleet-bar{display:flex;gap:3px;align-items:center}
+.fleet-cell{width:17px;height:12px;border-radius:3px;background:#4b88b1;border:1px solid #8fc6e5;transition:opacity .2s,transform .2s}
+.fleet-cell.used{opacity:.12;transform:scale(.75)}
+.fleet-state{margin-left:auto;font-size:11px;color:#8fb0c8;white-space:nowrap}
+.fleet-state.sunk{color:#ffb86b;font-weight:bold}
+
+#message{font-size:16px;line-height:1.35;margin-top:16px}
+#turn{font-size:16px;line-height:1.4;margin-top:8px}
+@media(max-width:950px){
+ #workspace{grid-template-columns:1fr}
+ #controls{order:2}
+}
+@media(max-width:650px){
+ #game{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+<h1 id="title">⚓ AFFONDA LA FLOTTA — Battaglia cartesiana</h1>
+<div class="sub" id="subtitle">Leggi e usa le coordinate cartesiane per attaccare e difendere la tua flotta</div>
+</header>
+
+<div id="topbar">
+<div class="stat"><span id="turnLabelCaption">Turno:</span> <b id="turnLabel">Preparazione</b></div>
+<div class="stat"><span id="scoreCaption">Punteggio:</span> <b id="score">0</b></div>
+<div class="stat"><span id="sunkCaption">Navi nemiche affondate:</span> <b id="sunk">0/6</b></div>
+<button id="soundBtn" class="secondary">🔊 Audio ON</button>
+  <select id="langSelect" aria-label="Lingua"><option value="it">Italiano</option><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="zh">简体中文</option><option value="si">සිංහල</option><option value="es">Español</option><option value="ro">Română</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="de">Deutsch</option></select>
+</div>
+
+<div id="workspace">
+<div id="game">
+<section class="panel">
+<h2 id="attackTitle">⚔️ ATTACCO</h2>
+<div class="hint" id="attackHint">Indica la coordinata da attaccare</div>
+<canvas id="attackCanvas" width="620" height="620"></canvas>
+</section>
+
+<section class="panel">
+<h2 id="defenseTitle">🛡️ DIFESA</h2>
+<div class="hint" id="defenseHint">Qui si trovano le tue navi</div>
+<canvas id="defenseCanvas" width="620" height="620"></canvas>
+</section>
+</div>
+
+<div id="controls">
+<div id="placement">
+<h3 id="placementTitle" style="text-align:center;margin:2px 0 12px">POSIZIONAMENTO FLOTTA</h3>
+<div id="placementInfo"></div>
+<div class="row">
+<label>X <span class="numwrap"><input id="px" type="number" min="1" max="6" value="1"><span class="spincol"><button type="button" class="spinbtn" data-target="px" data-dir="1" aria-label="Aumenta">▲</button><button type="button" class="spinbtn" data-target="px" data-dir="-1" aria-label="Diminuisci">▼</button></span></span></label>
+<label>Y <span class="numwrap"><input id="py" type="number" min="1" max="6" value="1"><span class="spincol"><button type="button" class="spinbtn" data-target="py" data-dir="1" aria-label="Aumenta">▲</button><button type="button" class="spinbtn" data-target="py" data-dir="-1" aria-label="Diminuisci">▼</button></span></span></label>
+<button id="hBtn">↔ Orizzontale</button>
+<button id="vBtn" class="secondary">↕ Verticale</button>
+<button id="placeBtn" class="good">Posiziona nave</button>
+</div>
+<div class="small" id="placementHelp">Scegli il punto iniziale e l'orientamento. La nave occupa punti cartesiani consecutivi.</div>
+</div>
+
+<div id="attackControls">
+<h3 id="yourAttackTitle" style="text-align:center;margin:2px 0 14px">IL TUO ATTACCO</h3>
+<p id="attackPrompt" style="text-align:center;color:#b5cadd;font-size:14px">Inserisci le coordinate del punto da colpire.</p>
+<div class="row">
+<label>X <span class="numwrap"><input id="ax" type="number" min="1" max="6" value="1"><span class="spincol"><button type="button" class="spinbtn" data-target="ax" data-dir="1" aria-label="Aumenta">▲</button><button type="button" class="spinbtn" data-target="ax" data-dir="-1" aria-label="Diminuisci">▼</button></span></span></label>
+<label>Y <span class="numwrap"><input id="ay" type="number" min="1" max="6" value="1"><span class="spincol"><button type="button" class="spinbtn" data-target="ay" data-dir="1" aria-label="Aumenta">▲</button><button type="button" class="spinbtn" data-target="ay" data-dir="-1" aria-label="Diminuisci">▼</button></span></span></label>
+<button id="attackBtn">🎯 ATTACCA</button>
+</div>
+</div>
+
+<div id="defenseDecl">
+<h3 id="defendTitle" style="text-align:center;margin:2px 0 14px">DIFENDI LA TUA FLOTTA</h3>
+<div class="row">
+<button id="waterBtn" class="secondary">💧 ACQUA</button>
+<button id="hitBtn" class="good">🔥 COLPITO</button>
+<button id="sunkBtn" class="warn">🚢 COLPITO E AFFONDATO</button>
+</div>
+<div class="small" id="defenseHelp">Guarda la coordinata sul tuo piano: il computer non ti dice il risultato.</div>
+</div>
+
+<div id="message"></div>
+<div id="turn"></div>
+
+<div id="fleetLegend">
+  <h3 id="enemyFleetTitle">🚢 FLOTTA NEMICA</h3>
+  <div id="fleetList"></div>
+  <div class="small" id="fleetHelp" style="margin-top:8px">Le caselle si spengono man mano che colpisci una nave.</div>
+</div>
+
+<div id="result">
+<h2 id="resultTitle"></h2>
+<p id="resultText"></p>
+<button id="restart">🔄 Nuova partita</button>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+
+const N=6, SIZE=620, PAD=58, INNER=504, STEP=INNER/N;
+const shipsDef=[4,3,2,2,1,1];
+
+let attackCanvas=document.getElementById("attackCanvas");
+let defenseCanvas=document.getElementById("defenseCanvas");
+let actx=attackCanvas.getContext("2d"), dctx=defenseCanvas.getContext("2d");
+
+let playerShips=[], enemyShips=[], attacksMade=new Set(), computerShots=new Set();
+let placementIndex=0, orientation="H", score=0, enemySunk=0;
+let phase="placement", pendingComputerShot=null, soundOn=true;
+// Memoria tattica del computer: coordinate dichiarate come colpite e prossimi bersagli vicini.
+let computerHuntHits=[], computerHuntTargets=[];
+
+function key(x,y){return x+","+y}
+function valid(n){return Number.isInteger(n)&&n>=1&&n<=N}
+function pt(x,y){
+  return {x:PAD+(x-0.5)*STEP,y:SIZE-PAD-(y-0.5)*STEP}
+}
+function cellsFor(x,y,len,o){
+  let a=[];
+  for(let i=0;i<len;i++) a.push(o==="H"?{x:x+i,y}:{x,y:y+i});
+  return a;
+}
+function occupied(ships,cells){
+  return cells.some(c=>ships.some(s=>s.cells.some(z=>z.x===c.x&&z.y===c.y)));
+}
+function inBounds(cells){return cells.every(c=>valid(c.x)&&valid(c.y))}
+function fleetPlaced(ships){return ships.length===shipsDef.length}
+
+function drawGrid(ctx,ships,showShips,marks,preview=null){
+  ctx.clearRect(0,0,SIZE,SIZE);
+  ctx.fillStyle="#07111c";ctx.fillRect(0,0,SIZE,SIZE);
+
+  // Griglia allineata ai punti cartesiani: ogni linea passa per x=1..6 e y=1..6.
+  ctx.strokeStyle="#28465f";ctx.lineWidth=1;
+  for(let i=1;i<=N;i++){
+    let px=pt(i,1).x, py=pt(1,i).y;
+    ctx.beginPath();ctx.moveTo(px,PAD);ctx.lineTo(px,SIZE-PAD);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(PAD,py);ctx.lineTo(SIZE-PAD,py);ctx.stroke();
+  }
+
+  // axes
+  let ox=PAD, oy=SIZE-PAD;
+  ctx.strokeStyle="#e14b52";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(SIZE-PAD+18,oy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox,PAD-18);ctx.stroke();
+
+  // arrow heads
+  ctx.beginPath();ctx.moveTo(SIZE-PAD+18,oy);ctx.lineTo(SIZE-PAD+7,oy-6);ctx.lineTo(SIZE-PAD+7,oy+6);ctx.closePath();ctx.fillStyle="#e14b52";ctx.fill();
+  ctx.beginPath();ctx.moveTo(ox,PAD-18);ctx.lineTo(ox-6,PAD-7);ctx.lineTo(ox+6,PAD-7);ctx.closePath();ctx.fill();
+
+  // points + labels
+  ctx.font="12px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  for(let x=1;x<=N;x++) for(let y=1;y<=N;y++){
+    let p=pt(x,y);
+    ctx.fillStyle="#d8e8f5";ctx.beginPath();ctx.arc(p.x,p.y,3.2,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle="#d7e6f3";
+  for(let x=1;x<=N;x++){let p=pt(x,0);ctx.fillText(x,p.x,oy+22)}
+  for(let y=1;y<=N;y++){let p=pt(0,y);ctx.fillText(y,ox-22,p.y)}
+  ctx.fillStyle="#e14b52";ctx.font="bold 15px Arial";
+  ctx.fillText("X",SIZE-PAD+28,oy-13);
+  ctx.fillText("Y",ox+14,PAD-23);
+  ctx.font="12px Arial";ctx.fillStyle="#94aec4";
+  ctx.fillText("(0,0)",ox-2,oy+25);
+
+  if(showShips){
+    ships.forEach((s,i)=>drawShip(ctx,s,i,false));
+  }
+
+  if(preview){
+    ctx.globalAlpha=.45; drawShip(ctx,{cells:preview,alive:true},99,true); ctx.globalAlpha=1;
+  }
+
+  marks.forEach(m=>{
+    let p=pt(m.x,m.y);
+    if(m.type==="miss") drawDrop(ctx,p.x,p.y);
+    else if(m.type==="hit") drawFlame(ctx,p.x,p.y);
+    else if(m.type==="sunk") drawBurningShip(ctx,p.x,p.y);
+    else if(m.type==="shot") {
+      ctx.strokeStyle="#f4c95d";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.stroke();
+    }
+    else if(m.type==="pending") {
+      ctx.fillStyle="#6fa9c8";
+      ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+    }
+    
+  });
+}
+
+function drawShip(ctx,s,index,preview){
+  const cells=s.cells;
+  const first=pt(cells[0].x,cells[0].y);
+  const last=pt(cells[cells.length-1].x,cells[cells.length-1].y);
+  const horizontal=cells.length===1 || cells[0].y===cells[cells.length-1].y;
+  const angle=horizontal?0:-Math.PI/2;
+  const cx=(first.x+last.x)/2, cy=(first.y+last.y)/2;
+  const L=cells.length*STEP*0.46;
+  const W=STEP*0.265;
+  const n=cells.length;
+  const hull=preview?"#8ec9e8":"#718797";
+  const deck=preview?"#c2e5f5":"#40596b";
+  const detail=preview?"#f1fbff":"#d5e0e7";
+  const edge=preview?"#ffffff":"#e3edf2";
+
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(angle);
+  ctx.lineJoin="round";
+  ctx.lineCap="round";
+
+  // Scafo rastremato: la lunghezza segue il numero di punti occupati.
+  ctx.shadowColor="rgba(0,0,0,.55)";
+  ctx.shadowBlur=5;
+  ctx.shadowOffsetY=2;
+  ctx.beginPath();
+  ctx.moveTo(-L*.92,-W*.56);
+  ctx.quadraticCurveTo(-L,-W*.48,-L,-W*.18);
+  ctx.lineTo(-L*.98,W*.22);
+  ctx.quadraticCurveTo(-L*.94,W*.58,-L*.72,W*.66);
+  ctx.lineTo(L*.62,W*.66);
+  ctx.quadraticCurveTo(L*.88,W*.58,L,W*.12);
+  ctx.quadraticCurveTo(L*1.04,0,L,-W*.12);
+  ctx.quadraticCurveTo(L*.88,-W*.58,L*.62,-W*.66);
+  ctx.lineTo(-L*.72,-W*.66);
+  ctx.quadraticCurveTo(-L*.94,-W*.58,-L*.92,-W*.56);
+  ctx.closePath();
+  ctx.fillStyle=hull;ctx.fill();
+  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke();
+
+  // Ponte interno, con bordo chiaro per staccare lo scafo dallo sfondo.
+  ctx.beginPath();
+  ctx.moveTo(-L*.82,-W*.43);
+  ctx.lineTo(L*.57,-W*.43);
+  ctx.quadraticCurveTo(L*.79,-W*.34,L*.86,0);
+  ctx.quadraticCurveTo(L*.79,W*.34,L*.57,W*.43);
+  ctx.lineTo(-L*.82,W*.43);
+  ctx.closePath();
+  ctx.fillStyle=deck;ctx.fill();
+  ctx.strokeStyle="#aebfca";ctx.lineWidth=1;ctx.stroke();
+
+  // Dettagli diversi per classe di nave.
+  if(n===1){
+    // Corvetta: plancia compatta e ponte di prua.
+    ctx.fillStyle=detail;
+    ctx.fillRect(-L*.28,-W*.23,L*.30,W*.46);
+    ctx.fillStyle="#263d4e";
+    ctx.fillRect(-L*.22,-W*.14,L*.19,W*.28);
+    ctx.strokeStyle=detail;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(L*.20,0);ctx.lineTo(L*.62,0);ctx.stroke();
+    ctx.fillStyle="#f0c66b";ctx.beginPath();ctx.arc(-L*.55,0,2.2,0,Math.PI*2);ctx.fill();
+  }else if(n===2){
+    // Fregata: plancia, fumaiolo e postazione di prua.
+    ctx.fillStyle=detail;ctx.fillRect(-L*.30,-W*.25,L*.34,W*.50);
+    ctx.fillStyle="#263d4e";ctx.fillRect(-L*.24,-W*.16,L*.22,W*.32);
+    ctx.fillStyle="#9eafb9";ctx.fillRect(L*.10,-W*.19,L*.13,W*.38);
+    ctx.fillStyle=detail;ctx.beginPath();ctx.arc(L*.57,0,W*.12,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#e8f0f4";ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(-L*.63,0);ctx.lineTo(-L*.43,0);ctx.stroke();
+  }else if(n===3){
+    // Nave da guerra: sovrastruttura centrale e due torrette.
+    ctx.fillStyle=detail;ctx.fillRect(-L*.20,-W*.25,L*.34,W*.50);
+    ctx.fillStyle="#263d4e";ctx.fillRect(-L*.13,-W*.15,L*.20,W*.30);
+    for(const x of [-L*.58,L*.48]){
+      ctx.fillStyle="#c3d0d8";ctx.beginPath();ctx.arc(x,0,W*.15,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#263d4e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+L*.15,0);ctx.stroke();
+    }
+    ctx.fillStyle="#e6eef2";ctx.fillRect(L*.08,-W*.30,L*.10,W*.60);
+  }else{
+    // Portaerei: ponte di volo con piste e piccoli velivoli stilizzati.
+    ctx.fillStyle="#354d5e";ctx.fillRect(-L*.80,-W*.34,L*1.55,W*.68);
+    ctx.strokeStyle="#e5edf1";ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(-L*.66,-W*.22);ctx.lineTo(L*.65,-W*.22);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-L*.66,W*.22);ctx.lineTo(L*.65,W*.22);ctx.stroke();
+    ctx.strokeStyle="#f0d27c";ctx.lineWidth=1;
+    ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(-L*.58,0);ctx.lineTo(L*.65,0);ctx.stroke();ctx.setLineDash([]);
+    // Isola della portaerei sul lato sinistro del ponte.
+    ctx.fillStyle="#c5d1d8";ctx.fillRect(-L*.48,-W*.31,L*.19,W*.62);
+    ctx.fillStyle="#344b5c";ctx.fillRect(-L*.43,-W*.23,L*.10,W*.46);
+    // Velivoli semplici, ben leggibili anche a dimensione ridotta.
+    for(const x of [-L*.12,L*.17,L*.43]){
+      ctx.fillStyle="#dce7ed";ctx.beginPath();
+      ctx.moveTo(x+L*.055,0);ctx.lineTo(x-L*.025,-W*.15);ctx.lineTo(x-L*.005,0);ctx.lineTo(x-L*.025,W*.15);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#526b7b";ctx.lineWidth=.8;ctx.stroke();
+    }
+  }
+
+  // Piccoli oblò laterali: aiutano a leggere la sagoma senza appesantirla.
+  ctx.fillStyle="#d9e6ec";
+  for(let i=0;i<Math.min(6,n*2);i++){
+    const x=-L*.55+i*(L*1.05/Math.max(1,Math.min(6,n*2)-1));
+    ctx.beginPath();ctx.arc(x,-W*.52,1.25,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(x,W*.52,1.25,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDrop(ctx,x,y){
+  ctx.save();ctx.translate(x,y-2);
+  ctx.fillStyle="#55bde8";ctx.strokeStyle="#b9efff";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,-13);ctx.bezierCurveTo(8,-3,9,2,0,9);ctx.bezierCurveTo(-9,2,-8,-3,0,-13);ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawFlame(ctx,x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle="#ff8a2a";ctx.strokeStyle="#ffd36b";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(0,13);ctx.bezierCurveTo(-11,6,-7,-5,-2,-9);ctx.bezierCurveTo(-1,-3,3,-2,2,-11);ctx.bezierCurveTo(12,-2,10,8,0,13);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.moveTo(0,8);ctx.bezierCurveTo(-5,3,-2,-2,1,-5);ctx.bezierCurveTo(4,1,5,5,0,8);ctx.fill();
+  ctx.restore();
+}
+function drawBurningShip(ctx,x,y){
+  ctx.save();ctx.translate(x,y+2);
+  ctx.fillStyle="#b65c34";ctx.strokeStyle="#ffd28a";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(-17,2);ctx.lineTo(13,2);ctx.lineTo(8,10);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="#ff8b2c";ctx.beginPath();ctx.moveTo(-7,1);ctx.quadraticCurveTo(-8,-14,0,-19);ctx.quadraticCurveTo(0,-9,5,-14);ctx.quadraticCurveTo(9,-5,5,1);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#ffe07c";ctx.beginPath();ctx.moveTo(-1,1);ctx.quadraticCurveTo(-2,-9,3,-12);ctx.quadraticCurveTo(4,-6,6,-4);ctx.quadraticCurveTo(7,0,2,2);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+
+function updateFleetLegend(){
+  const list=document.getElementById("fleetList");
+  if(!list)return;
+  list.innerHTML="";
+  enemyShips.forEach((ship,i)=>{
+    const item=document.createElement("div");
+    item.className="fleet-item";
+    const name=document.createElement("div");
+    name.className="fleet-name";
+    name.textContent=`${tr("ship")} ${i+1} (${ship.cells.length})`;
+    const bar=document.createElement("div");
+    bar.className="fleet-bar";
+    const hits=ship.hits||0;
+    for(let j=0;j<ship.cells.length;j++){
+      const cell=document.createElement("span");
+      cell.className="fleet-cell"+(j<hits?" used":"");
+      bar.appendChild(cell);
+    }
+    const state=document.createElement("div");
+    state.className="fleet-state"+(ship.sunk?" sunk":"");
+    state.textContent=ship.sunk?tr("sunkState"): `${hits}/${ship.cells.length} ${tr("hitState")}`;
+    item.append(name,bar,state);
+    list.appendChild(item);
+  });
+}
+
+function update(){
+  let attackMarks=[];
+  attacksMade.forEach(k=>{
+    let [x,y]=k.split(",").map(Number);
+    let ship=enemyShips.find(s=>s.cells.some(c=>c.x===x&&c.y===y));
+    if(!ship) attackMarks.push({x,y,type:"miss"});
+    else if(ship.sunk) attackMarks.push({x,y,type:"sunk"});
+    else attackMarks.push({x,y,type:"hit"});
+  });
+  let defMarks=[];
+  computerShots.forEach(k=>{
+    let [x,y]=k.split(",").map(Number);
+    // Gli attacchi già risolti restano visibili; il colpo corrente non viene
+    // evidenziato sul piano, così l'alunno deve individuare la coordinata da sé.
+    let p=playerShips.find(s=>s.cells.some(c=>c.x===x&&c.y===y));
+    defMarks.push({x,y,type:p&&p.sunk?"sunk":p?"hit":"miss"});
+  });
+  // Il colpo CPU ancora da dichiarare è indicato solo da un piccolo punto neutro.
+  if(pendingComputerShot){
+    let [x,y]=pendingComputerShot.split(",").map(Number);
+    defMarks.push({x,y,type:"pending"});
+  }
+  drawGrid(actx,enemyShips,false,attackMarks);
+  drawGrid(dctx,playerShips,true,defMarks);
+  document.getElementById("score").textContent=score;
+  document.getElementById("sunk").textContent=enemySunk+"/6";
+  updateFleetLegend();
+}
+
+function msg(t,color="#f3d27b"){
+  let el=document.getElementById("message");el.textContent=t;el.style.color=color;
+}
+function setTurn(t){document.getElementById("turn").textContent=t}
+let audioContext=null;
+function ensureAudio(){
+  if(!soundOn)return null;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return null;
+    if(!audioContext)audioContext=new AudioCtx();
+    if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+    return audioContext;
+  }catch(e){return null}
+}
+function playTone(freq,dur,type="sine"){
+  if(!soundOn)return;
+  const ac=ensureAudio();
+  if(!ac)return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain();
+    const start=ac.currentTime;
+    o.type=type;o.frequency.setValueAtTime(freq,start);
+    g.gain.setValueAtTime(0.0001,start);
+    g.gain.linearRampToValueAtTime(0.055,start+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+    o.connect(g);g.connect(ac.destination);
+    o.start(start);o.stop(start+dur+0.02);
+  }catch(e){}
+}
+function soundHit(){playTone(420,.12,"square");setTimeout(()=>playTone(650,.13,"square"),90)}
+function soundMiss(){playTone(180,.22,"sine")}
+function soundSunk(){playTone(330,.12);setTimeout(()=>playTone(440,.12),120);setTimeout(()=>playTone(660,.22),240)}
+function soundWin(){[440,554,659,880].forEach((f,i)=>setTimeout(()=>playTone(f,.18),i*130))}
+function soundLose(){[330,262,196].forEach((f,i)=>setTimeout(()=>playTone(f,.22),i*150))}
+
+const LANG={
+  it:{name:"Italiano",dir:"ltr",title:"⚓ AFFONDA LA FLOTTA — Battaglia cartesiana",subtitle:"Leggi e usa le coordinate cartesiane per attaccare e difendere la tua flotta",turn:"Turno:",score:"Punteggio:",sunk:"Navi nemiche affondate:",audioOn:"🔊 Audio ON",audioOff:"🔇 Audio OFF",attack:"⚔️ ATTACCO",attackHint:"Indica la coordinata da attaccare",defense:"🛡️ DIFESA",defenseHint:"Qui si trovano le tue navi",placement:"POSIZIONAMENTO FLOTTA",horizontal:"↔ Orizzontale",vertical:"↕ Verticale",place:"Posiziona nave",placementHelp:"Scegli il punto iniziale e l’orientamento. La nave occupa punti cartesiani consecutivi.",orientationWord:"orientamento",chooseCoordinate:"scegli una coordinata.",computerAttack:"IL COMPUTER ATTACCA",findPoint:"Trova il puntino sul tuo piano e dichiara il risultato.",yourTurn:"Tocca a te!",fleetComplete:"Flotta completata! Inizia la battaglia.",outOfBounds:"La nave esce dal piano cartesiano.",overlap:"La nave si sovrappone a una nave già posizionata.",increase:"Aumenta",decrease:"Diminuisci",yourAttack:"IL TUO ATTACCO",attackPrompt:"Inserisci le coordinate del punto da colpire.",attackBtn:"🎯 ATTACCA",defend:"DIFENDI LA TUA FLOTTA",water:"💧 ACQUA",hit:"🔥 COLPITO",sunkBtn:"🚢 COLPITO E AFFONDATO",defenseHelp:"Guarda la coordinata sul tuo piano: il computer non ti dice il risultato.",enemyFleet:"🚢 FLOTTA NEMICA",fleetHelp:"Le caselle si spengono man mano che colpisci una nave.",restart:"🔄 Nuova partita",prep:"Preparazione",placementTurn:"Posizionamento",attackTurn:"Attacco",defenseTurn:"Difesa",ended:"Partita conclusa",ship:"Nave",points:"punti",horizontalWord:"orizzontale",verticalWord:"verticale",correct:"Corretto",wrong:"Dichiarazione errata",waterWord:"ACQUA",hitWord:"COLPITO",sunkWord:"COLPITO E AFFONDATO",sunkState:"AFFONDATA",hitState:"colpite",allSunk:"Hai affondato tutte le 6 navi. Punteggio finale:",lost:"Il computer ha affondato tutta la tua flotta. Punteggio finale:",newGame:"Nuova partita"},
+  ar:{name:"العربية",dir:"rtl",title:"⚓ أغرق الأسطول — معركة الإحداثيات الديكارتية",subtitle:"اقرأ واستخدم الإحداثيات الديكارتية لمهاجمة أسطولك والدفاع عنه",turn:"الدور:",score:"النقاط:",sunk:"السفن المعادية التي تم إغراقها:",audioOn:"🔊 الصوت تشغيل",audioOff:"🔇 الصوت إيقاف",attack:"⚔️ الهجوم",attackHint:"حدد الإحداثيات التي تريد مهاجمتها",defense:"🛡️ الدفاع",defenseHint:"سفنك موجودة هنا",placement:"وضع الأسطول",horizontal:"↔ أفقي",vertical:"↕ عمودي",place:"ضع السفينة",placementHelp:"اختر نقطة البداية والاتجاه. تشغل السفينة نقاطًا ديكارتية متتالية.",orientationWord:"الاتجاه",chooseCoordinate:"اختر إحداثيًا.",computerAttack:"الكمبيوتر يهاجم",findPoint:"ابحث عن النقطة على مستواك وأعلن النتيجة.",yourTurn:"دورك!",fleetComplete:"اكتمل الأسطول! تبدأ المعركة.",outOfBounds:"تخرج السفينة عن المستوى الديكارتي.",overlap:"تتداخل السفينة مع سفينة موضوعة بالفعل.",increase:"زيادة",decrease:"تقليل",yourAttack:"هجومك",attackPrompt:"أدخل إحداثيات النقطة التي تريد إصابتها.",attackBtn:"🎯 هاجم",defend:"دافع عن أسطولك",water:"💧 ماء",hit:"🔥 إصابة",sunkBtn:"🚢 إصابة وإغراق",defenseHelp:"ابحث عن الإحداثيات على مستواك: الحاسوب لا يخبرك بالنتيجة.",enemyFleet:"🚢 الأسطول المعادي",fleetHelp:"تتلاشى الخانات كلما أصبت سفينة.",restart:"🔄 لعبة جديدة",prep:"الاستعداد",placementTurn:"وضع السفن",attackTurn:"الهجوم",defenseTurn:"الدفاع",ended:"انتهت اللعبة",ship:"سفينة",points:"نقاط",horizontalWord:"أفقي",verticalWord:"عمودي",correct:"صحيح",wrong:"إجابة خاطئة",waterWord:"ماء",hitWord:"إصابة",sunkWord:"إصابة وإغراق",sunkState:"مُغرقة",hitState:"مصابة",allSunk:"لقد أغرقت جميع السفن الست. النتيجة النهائية:",lost:"لقد أغرق الحاسوب أسطولك بالكامل. النتيجة النهائية:",newGame:"لعبة جديدة"},
+  en:{name:"English",dir:"ltr",title:"⚓ BATTLESHIPS — Cartesian battle",subtitle:"Read and use Cartesian coordinates to attack and defend your fleet",turn:"Turn:",score:"Score:",sunk:"Enemy ships sunk:",audioOn:"🔊 Audio ON",audioOff:"🔇 Audio OFF",attack:"⚔️ ATTACK",attackHint:"Enter the coordinate to attack",defense:"🛡️ DEFENCE",defenseHint:"Your ships are here",placement:"FLEET PLACEMENT",horizontal:"↔ Horizontal",vertical:"↕ Vertical",place:"Place ship",placementHelp:"Choose the starting point and orientation. The ship occupies consecutive Cartesian points.",orientationWord:"orientation",chooseCoordinate:"choose a coordinate.",computerAttack:"THE COMPUTER ATTACKS",findPoint:"Find the point on your plane and declare the result.",yourTurn:"Your turn!",fleetComplete:"Fleet complete! The battle begins.",outOfBounds:"The ship goes outside the Cartesian plane.",overlap:"The ship overlaps an already placed ship.",increase:"Increase",decrease:"Decrease",yourAttack:"YOUR ATTACK",attackPrompt:"Enter the coordinates of the point to hit.",attackBtn:"🎯 ATTACK",defend:"DEFEND YOUR FLEET",water:"💧 MISS",hit:"🔥 HIT",sunkBtn:"🚢 HIT AND SUNK",defenseHelp:"Find the coordinate on your plane: the computer does not tell you the result.",enemyFleet:"🚢 ENEMY FLEET",fleetHelp:"Cells fade as you hit a ship.",restart:"🔄 New game",prep:"Preparation",placementTurn:"Placement",attackTurn:"Attack",defenseTurn:"Defence",ended:"Game over",ship:"Ship",points:"points",horizontalWord:"horizontal",verticalWord:"vertical",correct:"Correct",wrong:"Wrong declaration",waterWord:"MISS",hitWord:"HIT",sunkWord:"HIT AND SUNK",sunkState:"SUNK",hitState:"hit",allSunk:"You sank all 6 ships. Final score:",lost:"The computer sank your entire fleet. Final score:",newGame:"New game"},
+  fr:{name:"Français",dir:"ltr",title:"⚓ BATAILLE NAVALE — Bataille cartésienne",subtitle:"Lis et utilise les coordonnées cartésiennes pour attaquer et défendre ta flotte",turn:"Tour :",score:"Score :",sunk:"Navires ennemis coulés :",audioOn:"🔊 Audio activé",audioOff:"🔇 Audio désactivé",attack:"⚔️ ATTAQUE",attackHint:"Indique la coordonnée à attaquer",defense:"🛡️ DÉFENSE",defenseHint:"Tes navires se trouvent ici",placement:"PLACEMENT DE LA FLOTTE",horizontal:"↔ Horizontale",vertical:"↕ Verticale",place:"Placer le navire",placementHelp:"Choisis le point de départ et l’orientation. Le navire occupe des points cartésiens consécutifs.",orientationWord:"orientation",chooseCoordinate:"choisis une coordonnée.",computerAttack:"L’ORDINATEUR ATTAQUE",findPoint:"Trouve le point sur ton plan et indique le résultat.",yourTurn:"À toi !",fleetComplete:"Flotte complète ! La bataille commence.",outOfBounds:"Le navire sort du plan cartésien.",overlap:"Le navire chevauche un navire déjà placé.",increase:"Augmenter",decrease:"Diminuer",yourAttack:"TON ATTAQUE",attackPrompt:"Saisis les coordonnées du point à toucher.",attackBtn:"🎯 ATTAQUER",defend:"DÉFENDS TA FLOTTE",water:"💧 À L’EAU",hit:"🔥 TOUCHÉ",sunkBtn:"🚢 TOUCHÉ ET COULÉ",defenseHelp:"Trouve la coordonnée sur ton plan : l’ordinateur ne te donne pas le résultat.",enemyFleet:"🚢 FLOTTE ENNEMIE",fleetHelp:"Les cases s’éteignent au fur et à mesure que tu touches un navire.",restart:"🔄 Nouvelle partie",prep:"Préparation",placementTurn:"Placement",attackTurn:"Attaque",defenseTurn:"Défense",ended:"Partie terminée",ship:"Navire",points:"points",horizontalWord:"horizontale",verticalWord:"verticale",correct:"Correct",wrong:"Déclaration incorrecte",waterWord:"À L’EAU",hitWord:"TOUCHÉ",sunkWord:"TOUCHÉ ET COULÉ",sunkState:"COULÉ",hitState:"touchés",allSunk:"Tu as coulé les 6 navires. Score final :",lost:"L’ordinateur a coulé toute ta flotte. Score final :",newGame:"Nouvelle partie"},
+  zh:{name:"简体中文",dir:"ltr",title:"⚓ 战舰游戏——笛卡尔坐标战",subtitle:"使用笛卡尔坐标进行攻击和防守",turn:"回合：",score:"得分：",sunk:"击沉敌舰：",audioOn:"🔊 音效开",audioOff:"🔇 音效关",attack:"⚔️ 进攻",attackHint:"输入要攻击的坐标",defense:"🛡️ 防守",defenseHint:"你的舰船在这里",placement:"舰队部署",horizontal:"↔ 横向",vertical:"↕ 纵向",place:"放置舰船",placementHelp:"选择起点和方向。舰船占据连续的笛卡尔坐标点。",orientationWord:"方向",chooseCoordinate:"请选择一个坐标。",computerAttack:"电脑攻击",findPoint:"在你的平面上找到该点并判断结果。",yourTurn:"轮到你了！",fleetComplete:"舰队部署完成！战斗开始。",outOfBounds:"舰船超出笛卡尔平面。",overlap:"舰船与已经放置的舰船重叠。",increase:"增加",decrease:"减少",yourAttack:"你的进攻",attackPrompt:"输入要攻击的点的坐标。",attackBtn:"🎯 进攻",defend:"保卫你的舰队",water:"💧 未命中",hit:"🔥 击中",sunkBtn:"🚢 击中并击沉",defenseHelp:"在你的坐标平面上找到该坐标：电脑不会告诉你结果。",enemyFleet:"🚢 敌方舰队",fleetHelp:"击中舰船后，对应格子会逐渐熄灭。",restart:"🔄 新游戏",prep:"准备",placementTurn:"部署",attackTurn:"进攻",defenseTurn:"防守",ended:"游戏结束",ship:"舰船",points:"点",horizontalWord:"横向",verticalWord:"纵向",correct:"正确",wrong:"判断错误",waterWord:"未命中",hitWord:"击中",sunkWord:"击中并击沉",sunkState:"已击沉",hitState:"已击中",allSunk:"你击沉了全部6艘敌舰。最终得分：",lost:"电脑击沉了你的全部舰队。最终得分：",newGame:"新游戏"},
+  si:{name:"සිංහල",dir:"ltr",title:"⚓ නැව් ගිල්වීම — කාටීසියානු සටන",subtitle:"ඔබේ බලඇණියට පහර දීමට සහ ආරක්ෂා කිරීමට කාටීසියානු ඛණ්ඩාංක භාවිත කරන්න",turn:"වාරය:",score:"ලකුණු:",sunk:"ගිල්වා ඇති සතුරු නැව්:",audioOn:"🔊 ශබ්දය ON",audioOff:"🔇 ශබ්දය OFF",attack:"⚔️ ප්‍රහාරය",attackHint:"පහර දිය යුතු ඛණ්ඩාංකය ඇතුළත් කරන්න",defense:"🛡️ ආරක්ෂාව",defenseHint:"ඔබේ නැව් මෙහි ඇත",placement:"බලඇණිය ස්ථානගත කිරීම",horizontal:"↔ තිරස්",vertical:"↕ සිරස්",place:"නැව තබන්න",placementHelp:"ආරම්භක ලක්ෂ්‍යය සහ දිශාව තෝරන්න. නැව අඛණ්ඩ කාටීසියානු ලක්ෂ්‍ය අල්ලා ගනී.",orientationWord:"දිශාව",chooseCoordinate:"ඛණ්ඩාංකයක් තෝරන්න.",computerAttack:"පරිගණකය ප්‍රහාර කරයි",findPoint:"ඔබේ තලයේ ලක්ෂ්‍යය සොයා ප්‍රතිඵලය කියන්න.",yourTurn:"ඔබේ වාරය!",fleetComplete:"බලඇණිය සම්පූර්ණයි! සටන ආරම්භ වේ.",outOfBounds:"නැව කාටීසියානු තලයෙන් පිටතට යයි.",overlap:"නැව දැනටමත් තබා ඇති නැවක් මත වැටේ.",increase:"වැඩි කරන්න",decrease:"අඩු කරන්න",yourAttack:"ඔබේ ප්‍රහාරය",attackPrompt:"පහර දිය යුතු ලක්ෂ්‍යයේ ඛණ්ඩාංක ඇතුළත් කරන්න.",attackBtn:"🎯 ප්‍රහාර කරන්න",defend:"ඔබේ බලඇණිය ආරක්ෂා කරන්න",water:"💧 ජලය",hit:"🔥 පහර වැදුණා",sunkBtn:"🚢 පහර වැදී ගිලුණා",defenseHelp:"ඔබේ තලයේ ඛණ්ඩාංකය සොයා ගන්න: පරිගණකය ප්‍රතිඵලය නොකියයි.",enemyFleet:"🚢 සතුරු බලඇණිය",fleetHelp:"නැවකට පහර දෙන විට කොටු ක්‍රමයෙන් අඳුරු වේ.",restart:"🔄 නව ක්‍රීඩාව",prep:"සූදානම",placementTurn:"ස්ථානගත කිරීම",attackTurn:"ප්‍රහාරය",defenseTurn:"ආරක්ෂාව",ended:"ක්‍රීඩාව අවසන්",ship:"නැව",points:"ලක්ෂ්‍ය",horizontalWord:"තිරස්",verticalWord:"සිරස්",correct:"නිවැරදියි",wrong:"වැරදි ප්‍රකාශය",waterWord:"ජලය",hitWord:"පහර වැදුණා",sunkWord:"පහර වැදී ගිලුණා",sunkState:"ගිලී ඇත",hitState:"පහර වැදී ඇත",allSunk:"ඔබ සතුරු නැව් 6ම ගිල්වා ඇත. අවසන් ලකුණු:",lost:"පරිගණකය ඔබේ සියලු නැව් ගිල්වා ඇත. අවසන් ලකුණු:",newGame:"නව ක්‍රීඩාව"},
+  es:{name:"Español",dir:"ltr",title:"⚓ HUNDIR LA FLOTA — Batalla cartesiana",subtitle:"Lee y usa las coordenadas cartesianas para atacar y defender tu flota",turn:"Turno:",score:"Puntuación:",sunk:"Barcos enemigos hundidos:",audioOn:"🔊 Audio ON",audioOff:"🔇 Audio OFF",attack:"⚔️ ATAQUE",attackHint:"Indica la coordenada que quieres atacar",defense:"🛡️ DEFENSA",defenseHint:"Aquí están tus barcos",placement:"COLOCACIÓN DE LA FLOTA",horizontal:"↔ Horizontal",vertical:"↕ Vertical",place:"Colocar barco",placementHelp:"Elige el punto inicial y la orientación. El barco ocupa puntos cartesianos consecutivos.",orientationWord:"orientación",chooseCoordinate:"elige una coordenada.",computerAttack:"EL ORDENADOR ATACA",findPoint:"Busca el punto en tu plano e indica el resultado.",yourTurn:"¡Tu turno!",fleetComplete:"¡Flota completa! Comienza la batalla.",outOfBounds:"El barco sale del plano cartesiano.",overlap:"El barco se superpone a otro ya colocado.",increase:"Aumentar",decrease:"Disminuir",yourAttack:"TU ATAQUE",attackPrompt:"Introduce las coordenadas del punto que quieres golpear.",attackBtn:"🎯 ATACAR",defend:"DEFIENDE TU FLOTA",water:"💧 AGUA",hit:"🔥 TOCADO",sunkBtn:"🚢 TOCADO Y HUNDIDO",defenseHelp:"Busca la coordenada en tu plano: el ordenador no te dice el resultado.",enemyFleet:"🚢 FLOTA ENEMIGA",fleetHelp:"Las casillas se apagan a medida que golpeas un barco.",restart:"🔄 Nueva partida",prep:"Preparación",placementTurn:"Colocación",attackTurn:"Ataque",defenseTurn:"Defensa",ended:"Partida terminada",ship:"Barco",points:"puntos",horizontalWord:"horizontal",verticalWord:"vertical",correct:"Correcto",wrong:"Declaración incorrecta",waterWord:"AGUA",hitWord:"TOCADO",sunkWord:"TOCADO Y HUNDIDO",sunkState:"HUNDIDO",hitState:"tocados",allSunk:"Has hundido los 6 barcos. Puntuación final:",lost:"El ordenador ha hundido toda tu flota. Puntuación final:",newGame:"Nueva partida"},
+  ro:{name:"Română",dir:"ltr",title:"⚓ SCUFUNDĂ FLOTA — Bătălie carteziană",subtitle:"Citește și folosește coordonatele carteziene pentru a ataca și apăra flota",turn:"Tura:",score:"Scor:",sunk:"Nave inamice scufundate:",audioOn:"🔊 Sunet PORNIT",audioOff:"🔇 Sunet OPRIT",attack:"⚔️ ATAC",attackHint:"Indică coordonata pe care vrei să o ataci",defense:"🛡️ APĂRARE",defenseHint:"Aici se află navele tale",placement:"AMPLASAREA FLOTEI",horizontal:"↔ Orizontal",vertical:"↕ Vertical",place:"Plasează nava",placementHelp:"Alege punctul de pornire și orientarea. Nava ocupă puncte carteziene consecutive.",orientationWord:"orientare",chooseCoordinate:"alege o coordonată.",computerAttack:"COMPUTERUL ATACĂ",findPoint:"Găsește punctul pe planul tău și declară rezultatul.",yourTurn:"E rândul tău!",fleetComplete:"Flota este completă! Bătălia începe.",outOfBounds:"Nava iese din planul cartezian.",overlap:"Nava se suprapune peste o navă deja amplasată.",increase:"Mărește",decrease:"Micșorează",yourAttack:"ATACUL TĂU",attackPrompt:"Introdu coordonatele punctului pe care vrei să îl lovești.",attackBtn:"🎯 ATACĂ",defend:"APĂRĂ-ȚI FLOTA",water:"💧 APĂ",hit:"🔥 LOVIT",sunkBtn:"🚢 LOVITĂ ȘI SCUFUNDATĂ",defenseHelp:"Găsește coordonata pe planul tău: computerul nu îți spune rezultatul.",enemyFleet:"🚢 FLOTA INAMICĂ",fleetHelp:"Celulele se sting pe măsură ce lovești o navă.",restart:"🔄 Joc nou",prep:"Pregătire",placementTurn:"Amplasare",attackTurn:"Atac",defenseTurn:"Apărare",ended:"Joc terminat",ship:"Navă",points:"puncte",horizontalWord:"orizontal",verticalWord:"vertical",correct:"Corect",wrong:"Declarație greșită",waterWord:"APĂ",hitWord:"LOVIT",sunkWord:"LOVITĂ ȘI SCUFUNDATĂ",sunkState:"SCUFUNDATĂ",hitState:"lovite",allSunk:"Ai scufundat toate cele 6 nave. Scor final:",lost:"Computerul ți-a scufundat întreaga flotă. Scor final:",newGame:"Joc nou"},
+  uk:{name:"Українська",dir:"ltr",title:"⚓ ПОТОПИ ФЛОТ — Декартова битва",subtitle:"Читай і використовуй декартові координати, щоб атакувати та захищати свій флот",turn:"Хід:",score:"Очки:",sunk:"Потоплено ворожих кораблів:",audioOn:"🔊 Звук УВІМК.",audioOff:"🔇 Звук ВИМК.",attack:"⚔️ АТАКА",attackHint:"Вкажи координату для атаки",defense:"🛡️ ЗАХИСТ",defenseHint:"Тут розташовані твої кораблі",placement:"РОЗСТАНОВКА ФЛОТУ",horizontal:"↔ Горизонтально",vertical:"↕ Вертикально",place:"Розмістити корабель",placementHelp:"Обери початкову точку та напрямок. Корабель займає послідовні декартові точки.",orientationWord:"напрямок",chooseCoordinate:"обери координату.",computerAttack:"КОМП’ЮТЕР АТАКУЄ",findPoint:"Знайди точку на своїй площині та назви результат.",yourTurn:"Твоя черга!",fleetComplete:"Флот готовий! Битва починається.",outOfBounds:"Корабель виходить за межі декартової площини.",overlap:"Корабель перекриває вже розміщений корабель.",increase:"Збільшити",decrease:"Зменшити",yourAttack:"ТВОЯ АТАКА",attackPrompt:"Введи координати точки, яку хочеш уразити.",attackBtn:"🎯 АТАКУВАТИ",defend:"ЗАХИЩАЙ СВІЙ ФЛОТ",water:"💧 ВОДА",hit:"🔥 ВЛУЧАННЯ",sunkBtn:"🚢 ВЛУЧЕНО Й ПОТОПЛЕНО",defenseHelp:"Знайди координату на своїй площині: комп’ютер не повідомляє результат.",enemyFleet:"🚢 ВОРОЖИЙ ФЛОТ",fleetHelp:"Клітинки згасають у міру того, як ти влучаєш у корабель.",restart:"🔄 Нова гра",prep:"Підготовка",placementTurn:"Розстановка",attackTurn:"Атака",defenseTurn:"Захист",ended:"Гру завершено",ship:"Корабель",points:"точки",horizontalWord:"горизонтально",verticalWord:"вертикально",correct:"Правильно",wrong:"Неправильна відповідь",waterWord:"ВОДА",hitWord:"ВЛУЧАННЯ",sunkWord:"ВЛУЧЕНО Й ПОТОПЛЕНО",sunkState:"ПОТОПЛЕНО",hitState:"влучено",allSunk:"Ти потопив усі 6 кораблів. Фінальний рахунок:",lost:"Комп’ютер потопив увесь твій флот. Фінальний рахунок:",newGame:"Нова гра"},
+  ru:{name:"Русский",dir:"ltr",title:"⚓ МОРСКОЙ БОЙ — Декартова битва",subtitle:"Используй декартовы координаты, чтобы атаковать и защищать свой флот",turn:"Ход:",score:"Очки:",sunk:"Потоплено вражеских кораблей:",audioOn:"🔊 Звук ВКЛ.",audioOff:"🔇 Звук ВЫКЛ.",attack:"⚔️ АТАКА",attackHint:"Укажи координату для атаки",defense:"🛡️ ЗАЩИТА",defenseHint:"Здесь находятся твои корабли",placement:"РАССТАНОВКА ФЛОТА",horizontal:"↔ Горизонтально",vertical:"↕ Вертикально",place:"Поставить корабль",placementHelp:"Выбери начальную точку и направление. Корабль занимает последовательные декартовы точки.",orientationWord:"направление",chooseCoordinate:"выбери координату.",computerAttack:"КОМПЬЮТЕР АТАКУЕТ",findPoint:"Найди точку на своей плоскости и назови результат.",yourTurn:"Твой ход!",fleetComplete:"Флот готов! Битва начинается.",outOfBounds:"Корабль выходит за пределы декартовой плоскости.",overlap:"Корабль перекрывает уже установленный корабль.",increase:"Увеличить",decrease:"Уменьшить",yourAttack:"ТВОЯ АТАКА",attackPrompt:"Введи координаты точки, которую хочешь поразить.",attackBtn:"🎯 АТАКОВАТЬ",defend:"ЗАЩИЩАЙ СВОЙ ФЛОТ",water:"💧 ВОДА",hit:"🔥 ПОПАДАНИЕ",sunkBtn:"🚢 ПОПАЛ И ПОТОПИЛ",defenseHelp:"Найди координату на своей плоскости: компьютер не сообщает результат.",enemyFleet:"🚢 ВРАЖЕСКИЙ ФЛОТ",fleetHelp:"Клетки гаснут по мере того, как ты попадаешь в корабль.",restart:"🔄 Новая игра",prep:"Подготовка",placementTurn:"Расстановка",attackTurn:"Атака",defenseTurn:"Защита",ended:"Игра окончена",ship:"Корабль",points:"точки",horizontalWord:"горизонтально",verticalWord:"вертикально",correct:"Правильно",wrong:"Неверный ответ",waterWord:"ВОДА",hitWord:"ПОПАДАНИЕ",sunkWord:"ПОПАЛ И ПОТОПИЛ",sunkState:"ПОТОПЛЕН",hitState:"попадания",allSunk:"Ты потопил все 6 кораблей. Итоговый счёт:",lost:"Компьютер потопил весь твой флот. Итоговый счёт:",newGame:"Новая игра"},
+  de:{name:"Deutsch",dir:"ltr",title:"⚓ SCHIFFE VERSENKEN — Kartesische Schlacht",subtitle:"Lies und verwende kartesische Koordinaten, um deine Flotte anzugreifen und zu verteidigen",turn:"Runde:",score:"Punkte:",sunk:"Versenkte feindliche Schiffe:",audioOn:"🔊 Ton AN",audioOff:"🔇 Ton AUS",attack:"⚔️ ANGRIFF",attackHint:"Gib die Koordinate für den Angriff ein",defense:"🛡️ VERTEIDIGUNG",defenseHint:"Hier befinden sich deine Schiffe",placement:"FLOTTE AUFSTELLEN",horizontal:"↔ Waagerecht",vertical:"↕ Senkrecht",place:"Schiff platzieren",placementHelp:"Wähle den Startpunkt und die Ausrichtung. Das Schiff belegt aufeinanderfolgende kartesische Punkte.",orientationWord:"Ausrichtung",chooseCoordinate:"Wähle eine Koordinate.",computerAttack:"DER COMPUTER GREIFT AN",findPoint:"Finde den Punkt auf deinem Plan und nenne das Ergebnis.",yourTurn:"Du bist dran!",fleetComplete:"Flotte vollständig! Die Schlacht beginnt.",outOfBounds:"Das Schiff ragt aus der kartesischen Ebene heraus.",overlap:"Das Schiff überschneidet sich mit einem bereits platzierten Schiff.",increase:"Erhöhen",decrease:"Verringern",yourAttack:"DEIN ANGRIFF",attackPrompt:"Gib die Koordinaten des Punktes ein, den du treffen möchtest.",attackBtn:"🎯 ANGREIFEN",defend:"VERTEIDIGE DEINE FLOTTE",water:"💧 WASSER",hit:"🔥 GETROFFEN",sunkBtn:"🚢 GETROFFEN UND VERSENKT",defenseHelp:"Finde die Koordinate auf deinem Plan: Der Computer nennt dir das Ergebnis nicht.",enemyFleet:"🚢 FEINDLICHE FLOTTE",fleetHelp:"Die Felder verblassen, wenn du ein Schiff triffst.",restart:"🔄 Neues Spiel",prep:"Vorbereitung",placementTurn:"Aufstellung",attackTurn:"Angriff",defenseTurn:"Verteidigung",ended:"Spiel beendet",ship:"Schiff",points:"Punkte",horizontalWord:"waagerecht",verticalWord:"senkrecht",correct:"Richtig",wrong:"Falsche Ansage",waterWord:"WASSER",hitWord:"GETROFFEN",sunkWord:"GETROFFEN UND VERSENKT",sunkState:"VERSENKT",hitState:"getroffen",allSunk:"Du hast alle 6 Schiffe versenkt. Endpunktzahl:",lost:"Der Computer hat deine gesamte Flotte versenkt. Endpunktzahl:",newGame:"Neues Spiel"}
+};
+let currentLang="it";
+function tr(k){return (LANG[currentLang]&&LANG[currentLang][k])||LANG.it[k]||k}
+function applyLanguage(lang){
+  if(!LANG[lang])lang="it"; currentLang=lang; const t=LANG[lang]; document.documentElement.lang=lang; document.documentElement.dir=t.dir||"ltr";
+  const map={title:"title",subtitle:"subtitle",turn:"turnLabelCaption",score:"scoreCaption",sunk:"sunkCaption",attack:"attackTitle",attackHint:"attackHint",defense:"defenseTitle",defenseHint:"defenseHint",placement:"placementTitle",horizontal:"hBtn",vertical:"vBtn",place:"placeBtn",placementHelp:"placementHelp",yourAttack:"yourAttackTitle",attackPrompt:"attackPrompt",attackBtn:"attackBtn",defend:"defendTitle",water:"waterBtn",hit:"hitBtn",sunkBtn:"sunkBtn",defenseHelp:"defenseHelp",enemyFleet:"enemyFleetTitle",fleetHelp:"fleetHelp",restart:"restart"};
+  Object.entries(map).forEach(([k,id])=>{const e=document.getElementById(id);if(e)e.textContent=t[k]});
+  document.getElementById("soundBtn").textContent=soundOn?t.audioOn:t.audioOff;
+  document.querySelectorAll(".spinbtn").forEach(b=>b.setAttribute("aria-label",b.dataset.dir==="1"?t.increase:t.decrease));
+  document.getElementById("placementHelp").textContent=t.placementHelp;
+  document.getElementById("langSelect").value=lang;
+  updatePlacementInfo(); updateFleetLegend(); updateTurnTexts();
+}
+function updateTurnTexts(){
+  const tl=document.getElementById("turnLabel");
+  if(phase==="placement"){tl.textContent=tr("placementTurn");setTurn(tr("placementHelp"));}
+  else if(phase==="player"){tl.textContent=tr("attackTurn");setTurn(tr("attackTurn")+": "+tr("chooseCoordinate"));}
+  else if(phase==="defense"){tl.textContent=tr("defenseTurn");setTurn(tr("defenseTurn"));}
+  else if(phase==="ended"){tl.textContent=tr("ended");}
+}
+
+function randomFleet(){
+  let ships=[];
+  for(let i=0;i<shipsDef.length;i++){
+    let len=shipsDef[i], ok=false;
+    while(!ok){
+      let o=Math.random()<.5?"H":"V";
+      let x=o==="H"?1+Math.floor(Math.random()*(N-len+1)):1+Math.floor(Math.random()*N);
+      let y=o==="V"?1+Math.floor(Math.random()*(N-len+1)):1+Math.floor(Math.random()*N);
+      let cells=cellsFor(x,y,len,o);
+      if(inBounds(cells)&&!occupied(ships,cells)){ships.push({cells,sunk:false});ok=true}
+    }
+  }
+  return ships;
+}
+
+function startPlacement(){
+  phase="placement";placementIndex=0;playerShips=[];enemyShips=randomFleet();
+  document.getElementById("placement").style.display="block";
+  document.getElementById("attackControls").style.display="none";
+  document.getElementById("defenseDecl").style.display="none";
+  document.getElementById("result").style.display="none";
+  document.getElementById("turnLabel").textContent=tr("placementTurn");
+  document.getElementById("score").textContent="0";
+  score=0;enemySunk=0;attacksMade.clear();computerShots.clear();pendingComputerShot=null;computerHuntHits=[];computerHuntTargets=[];
+  updateTurnTexts();
+  updatePlacementInfo();update();
+}
+function updatePlacementInfo(){
+  document.getElementById("placementInfo").innerHTML=`${tr("ship")} ${placementIndex+1}/6 · <b>${shipsDef[placementIndex]} ${tr("points")}</b> — ${tr("orientationWord")}: <b>${orientation==="H"?tr("horizontalWord"):tr("verticalWord")}</b>`;
+}
+function previewPlacement(){
+  let x=+document.getElementById("px").value,y=+document.getElementById("py").value;
+  let cells=cellsFor(x,y,shipsDef[placementIndex],orientation);
+  drawGrid(dctx,playerShips,true,[],cells);
+}
+document.querySelectorAll(".spinbtn").forEach(btn=>btn.addEventListener("click",()=>{
+  const input=document.getElementById(btn.dataset.target); let v=parseInt(input.value,10); if(!Number.isFinite(v))v=1;
+  v+=Number(btn.dataset.dir); if(v>6)v=1; if(v<1)v=6; input.value=v; input.dispatchEvent(new Event("input",{bubbles:true}));
+}));
+document.getElementById("px").addEventListener("input",previewPlacement);
+document.getElementById("py").addEventListener("input",previewPlacement);
+document.getElementById("hBtn").onclick=()=>{orientation="H";updatePlacementInfo();previewPlacement()};
+document.getElementById("vBtn").onclick=()=>{orientation="V";updatePlacementInfo();previewPlacement()};
+document.getElementById("placeBtn").onclick=()=>{
+  let x=+document.getElementById("px").value,y=+document.getElementById("py").value;
+  let cells=cellsFor(x,y,shipsDef[placementIndex],orientation);
+  if(!inBounds(cells)){msg("❌ "+(tr("outOfBounds")) );playTone(120,.15);return}
+  if(occupied(playerShips,cells)){msg("❌ "+(tr("overlap")) );playTone(120,.15);return}
+  playerShips.push({cells,sunk:false});playTone(520,.08);
+  placementIndex++;
+  if(placementIndex>=shipsDef.length){
+    phase="player";document.getElementById("placement").style.display="none";document.getElementById("attackControls").style.display="block";
+    updateTurnTexts();
+    msg("✅ "+(tr("fleetComplete")) ,"#8fe0b7");
+    update();return;
+  }
+  updatePlacementInfo();document.getElementById("px").value=1;document.getElementById("py").value=1;previewPlacement();
+};
+document.getElementById("attackBtn").onclick=playerAttack;
+
+function playerAttack(){
+  if(phase!=="player")return;
+  let x=+document.getElementById("ax").value,y=+document.getElementById("ay").value;
+  if(!valid(x)||!valid(y)){msg(currentLang==="it"?"Inserisci coordinate da 1 a 6.":currentLang==="en"?"Enter coordinates from 1 to 6.":currentLang==="fr"?"Saisis des coordonnées de 1 à 6.":currentLang==="de"?"Gib Koordinaten von 1 bis 6 ein.":currentLang==="es"?"Introduce coordenadas del 1 al 6.":currentLang==="ro"?"Introdu coordonate de la 1 la 6.":currentLang==="uk"?"Введи координати від 1 до 6.":currentLang==="ru"?"Введи координаты от 1 до 6.":currentLang==="zh"?"请输入1到6之间的坐标。":"1 සිට 6 දක්වා ඛණ්ඩාංක ඇතුළත් කරන්න.","#ff9b9b");return}
+  let k=key(x,y);
+  if(attacksMade.has(k)){
+    score+=0;msg(`⚠️ ${currentLang==="it"?`Hai già chiamato (${x};${y})! Hai sprecato il tuo turno.`:currentLang==="en"?`You already called (${x};${y})! You wasted your turn.`:currentLang==="fr"?`Tu as déjà appelé (${x};${y}) ! Tu as perdu ton tour.`:currentLang==="de"?`Du hast (${x};${y}) bereits aufgerufen! Du hast deinen Zug verloren.`:currentLang==="es"?`Ya has llamado (${x};${y}). Has perdido tu turno.`:currentLang==="ro"?`Ai indicat deja (${x};${y})! Ți-ai pierdut tura.`:currentLang==="uk"?`Ти вже називав (${x};${y})! Ти втратив хід.`:currentLang==="ru"?`Ты уже называл (${x};${y})! Ты потерял ход.`:currentLang==="zh"?`你已经选择过 (${x};${y})！你浪费了这一回合。`:`ඔබ (${x};${y}) දැනටමත් කැඳවා ඇත! ඔබේ වාරය අපතේ ගියා.`}`,"#ffb56b");
+    playTone(150,.18);update();phase="computer";setTimeout(computerTurn,850);return;
+  }
+  attacksMade.add(k);
+  let ship=enemyShips.find(s=>s.cells.some(c=>c.x===x&&c.y===y));
+  if(!ship){
+    score-=5;
+    msg(`💧 ${tr("waterWord")}: (${x};${y}) · −5 ${tr("points")}`,"#6fd5ff");soundMiss();
+  }else{
+    ship.hits=(ship.hits||0)+1;
+    if(ship.hits===ship.cells.length){
+      ship.sunk=true;enemySunk++;score+=30;msg(`🚢 ${tr("sunkWord")}! (${x};${y})`,"#ffb86b");soundSunk();
+      if(enemySunk===6){update();return endGame(true)}
+    }else{
+      score+=10;msg(`🔥 ${tr("hitWord")}! (${x};${y})`,"#ff9b62");soundHit();
+    }
+  }
+  update();phase="computer";setTimeout(computerTurn,900);
+}
+
+function shuffled(items){
+  const a=[...items];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function addHuntNeighbors(x,y){
+  const around=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]
+    .filter(([a,b])=>valid(a)&&valid(b)&&!computerShots.has(key(a,b))&&key(a,b)!==pendingComputerShot);
+  computerHuntTargets=shuffled(around.map(([a,b])=>key(a,b)));
+}
+
+function updateComputerHunt(declaredType,x,y){
+  // Il computer usa soltanto ciò che il giocatore gli ha dichiarato.
+  if(declaredType!=="hit"){
+    computerHuntHits=[];
+    computerHuntTargets=[];
+    return;
+  }
+  computerHuntHits.push({x,y});
+  if(computerHuntHits.length===1){
+    addHuntNeighbors(x,y);
+    return;
+  }
+  const xs=computerHuntHits.map(p=>p.x), ys=computerHuntHits.map(p=>p.y);
+  let ends=[];
+  if(ys.every(v=>v===ys[0])){
+    const row=ys[0], lo=Math.min(...xs), hi=Math.max(...xs);
+    ends=[[lo-1,row],[hi+1,row]];
+  }else if(xs.every(v=>v===xs[0])){
+    const col=xs[0], lo=Math.min(...ys), hi=Math.max(...ys);
+    ends=[[col,lo-1],[col,hi+1]];
+  }else{
+    // Caso anomalo: mantiene la ricerca locale intorno all'ultimo colpo dichiarato.
+    addHuntNeighbors(x,y);
+    return;
+  }
+  computerHuntTargets=shuffled(ends
+    .filter(([a,b])=>valid(a)&&valid(b)&&!computerShots.has(key(a,b)))
+    .map(([a,b])=>key(a,b)));
+}
+
+function computerTurn(){
+  if(phase==="ended")return;
+  phase="defense";
+  let k;
+  // Se ha appena individuato una nave, prova le caselle adiacenti non ancora chiamate.
+  while(computerHuntTargets.length && computerShots.has(computerHuntTargets[0])) computerHuntTargets.shift();
+  if(computerHuntTargets.length){
+    k=computerHuntTargets.shift();
+  }else{
+    // Nessun bersaglio vicino disponibile: torna alla ricerca casuale.
+    computerHuntHits=[];
+    computerHuntTargets=[];
+    let x,y;
+    do{x=1+Math.floor(Math.random()*N);y=1+Math.floor(Math.random()*N);k=key(x,y)}while(computerShots.has(k));
+  }
+  let [x,y]=k.split(",").map(Number);
+  pendingComputerShot=k;
+  document.getElementById("attackControls").style.display="none";
+  document.getElementById("defenseDecl").style.display="block";
+  document.getElementById("turnLabel").textContent=tr("defenseTurn");
+  setTurn(`${tr("computerAttack")}: (${x};${y})`);
+  msg(tr("findPoint"));
+  update();
+}
+
+function defenseAnswer(type){
+  if(phase!=="defense")return;
+  let [x,y]=pendingComputerShot.split(",").map(Number);
+  let ship=playerShips.find(s=>s.cells.some(c=>c.x===x&&c.y===y));
+  let actual=ship?((ship.hits||0)+1===ship.cells.length?"sunk":"hit"):"miss";
+  let correct=type===actual;
+  if(correct){
+    if(type==="miss"){msg(`✅ ${tr("correct")}: ${tr("waterWord")} (${x};${y}).`,"#8fe0b7");soundMiss()}
+    else if(type==="hit"){msg(`✅ ${tr("correct")}: ${tr("hitWord")} (${x};${y}).`,"#8fe0b7");ship.hits=(ship.hits||0)+1;soundHit()}
+    else {msg(`✅ ${tr("correct")}: ${tr("sunkWord")} (${x};${y}).`,"#8fe0b7");ship.hits=(ship.hits||0)+1;ship.sunk=true;soundSunk()}
+  }else{
+    score-=10;msg(`❌ ${tr("wrong")}: ${actual==="miss"?tr("waterWord"):actual==="hit"?tr("hitWord"):tr("sunkWord")}. −10 ${tr("points")}.`,"#ff8585");playTone(110,.22);
+    if(actual==="hit"){ship.hits=(ship.hits||0)+1}
+    else if(actual==="sunk"){ship.hits=(ship.hits||0)+1;ship.sunk=true}
+  }
+  computerShots.add(key(x,y));
+  updateComputerHunt(type,x,y);
+  pendingComputerShot=null;update();
+  if(playerShips.every(s=>s.sunk)){
+    setTimeout(()=>endGame(false),700);return;
+  }
+  phase="player";
+  document.getElementById("defenseDecl").style.display="none";
+  document.getElementById("attackControls").style.display="block";
+  updateTurnTexts();
+  updateTurnTexts();
+  setTimeout(()=>{msg(currentLang==="it"?"Tocca a te!":currentLang==="en"?"Your turn!":currentLang==="fr"?"À toi !":currentLang==="de"?"Du bist dran!":currentLang==="es"?"¡Tu turno!":currentLang==="ro"?"E rândul tău!":currentLang==="uk"?"Твоя черга!":currentLang==="ru"?"Твой ход!":currentLang==="zh"?"轮到你了！":"ඔබේ වාරය!");document.getElementById("ax").focus()},700);
+}
+document.getElementById("waterBtn").onclick=()=>defenseAnswer("miss");
+document.getElementById("hitBtn").onclick=()=>defenseAnswer("hit");
+document.getElementById("sunkBtn").onclick=()=>defenseAnswer("sunk");
+
+function endGame(win){
+  phase="ended";
+  document.getElementById("attackControls").style.display="none";
+  document.getElementById("defenseDecl").style.display="none";
+  document.getElementById("placement").style.display="none";
+  document.getElementById("turnLabel").textContent=tr("ended");
+  document.getElementById("result").style.display="block";
+  document.getElementById("resultTitle").textContent=win?(currentLang==="it"?"🏆 HAI VINTO!":currentLang==="en"?"🏆 YOU WIN!":currentLang==="fr"?"🏆 TU AS GAGNÉ !":currentLang==="de"?"🏆 DU HAST GEWONNEN!":currentLang==="es"?"🏆 ¡HAS GANADO!":currentLang==="ro"?"🏆 AI CÂȘTIGAT!":currentLang==="uk"?"🏆 ТИ ПЕРЕМІГ!":currentLang==="ru"?"🏆 ТЫ ПОБЕДИЛ!":currentLang==="zh"?"🏆 你赢了！":"🏆 ඔබ ජයගත්තා!"):(currentLang==="it"?"💥 LA TUA FLOTTA È AFFONDATA":currentLang==="en"?"💥 YOUR FLEET HAS SUNK":currentLang==="fr"?"💥 TA FLOTTE A COULÉ":currentLang==="de"?"💥 DEINE FLOTTE WURDE VERSENKT":currentLang==="es"?"💥 TU FLOTA HA SIDO HUNDIDA":currentLang==="ro"?"💥 FLOTA TA A FOST SCUFUNDATĂ":currentLang==="uk"?"💥 ТВОЄЙ ФЛОТ ПОТОПЛЕНО":currentLang==="ru"?"💥 ТВОЙ ФЛОТ ПОТОПЛЕН":currentLang==="zh"?"💥 你的舰队被击沉了":"💥 ඔබේ බලඇණිය ගිලී ඇත");
+  document.getElementById("resultText").textContent=win
+    ?`${tr("allSunk")} ${score}.`
+    :`${tr("lost")} ${score}.`;
+  win?soundWin():soundLose();update();
+}
+document.getElementById("langSelect").addEventListener("change",e=>applyLanguage(e.target.value));
+document.getElementById("restart").onclick=startPlacement;
+document.getElementById("soundBtn").onclick=()=>{
+ soundOn=!soundOn;
+ document.getElementById("soundBtn").textContent=soundOn?tr("audioOn"):tr("audioOff");
+ if(soundOn){ensureAudio();playTone(660,.10)}
+}; 
+// Sblocca l'audio al primo gesto esplicito dell'utente (necessario in alcuni browser).
+document.addEventListener("pointerdown",()=>{if(soundOn)ensureAudio()},{once:true});
+
+applyLanguage("it");
+startPlacement();
+</script>
+</body>
+</html>
